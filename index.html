@@ -63,6 +63,9 @@ i.on{display:inline-block;width:9px;height:9px;border-radius:50%;background:#35e
 @media(max-width:620px) and (orientation:portrait){#wheel{width:128px;height:128px}.t button{width:52px!important}.touch #dash{bottom:150px}}
 .touch .t.on{gap:7px}.touch #itm{bottom:128px}
 #th,#tb,#tl,#tr,#pause,#cambtn{background:#0b1220a8;border-color:#ffffff40}
+.bigcode{font-size:46px;font-weight:800;letter-spacing:4px;line-height:1.1;color:#ffc53d;user-select:text;-webkit-user-select:text}#panel .code{font-size:22px;letter-spacing:3px;text-align:center}
+#panel .tg{display:block;text-align:center;padding:14px;border-radius:12px;background:#2aabee;color:#04131c;font-weight:800;text-decoration:none}.pl{display:flex;justify-content:space-between;gap:10px;padding:11px 13px;border-radius:12px;background:#ffffff12;border:1px solid #ffffff24}.pl.ok{border-color:#35e06a}.pl b{white-space:nowrap}
+#panel .go{padding:17px;font-size:19px;background:#35e06a;color:#04140a}
 </style></head><body>
 <div id="g">
 <div id="hud"><div id="info"></div><canvas id="map" width="320" height="192"></canvas><canvas id="dash" width="570" height="570"></canvas><div id="msg"></div><div id="combo"></div><div id="itm"></div><div id="lights"><i></i><i></i><i></i><i></i><i></i></div></div>
@@ -684,7 +687,7 @@ function dispose(v){S.remove(v.g);v.g.traverse(o=>{if(o.geometry&&!o.geometry.sh
 
 // ===== Эффекты, звук, камера, интерфейс =====
 const store={get(k,d){try{const v=localStorage.getItem(k);return v===null?d:JSON.parse(v)}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
-const cfg=Object.assign({car:0,color:0,style:1,reverse:0,level:1,laps:3,sens:1,volume:.6,quality:1,assist:1,spoiler:0,rims:0,kit:1,look:{},mode:0,bots:5,gearing:1,tyre:1,wheelUI:1,wheelK:1,weather:0,cam:0,track:0,lapsIndex:1},store.get('asphalt-cfg',{}));
+const cfg=Object.assign({car:0,color:0,style:1,reverse:0,level:1,laps:3,sens:1,volume:.6,quality:1,assist:1,spoiler:0,rims:0,kit:1,look:{},mode:0,bots:5,gearing:1,tyre:1,wheelUI:0,wheelK:1,weather:0,cam:0,track:0,lapsIndex:1},store.get('asphalt-cfg',{}));
 const save=()=>store.set('asphalt-cfg',cfg);
 const COLORS=['#1f55d0','#b51f24','#e8a800','#1d222b','#eef0f2','#0f7a5a'];
 const PX=[1,1.5,2],ASSIST=[0,1,1.6];
@@ -829,7 +832,7 @@ function sha256(b){const K=[],h=[],pr=[];for(let n=2;K.length<64;n++)if(pr.every
 async function hash(t){const b=new TextEncoder().encode(t);return Array.from(crypto.subtle?new Uint8Array(await crypto.subtle.digest('SHA-256',b)):sha256(b),x=>x.toString(16)).join('.')}
 const oldHash=t=>{let h=5381;for(const c of t)h=(h*33^c.codePointAt(0))>>>0;return 'x'+h}; // аккаунты прежних версий
 const sameHash=async(saved,t)=>saved===await hash(t)||typeof saved==='string'&&saved[0]==='x'&&saved===oldHash(t);
-function enter(u,m){if(u.until>Date.now()){if(m)m.textContent='Аккаунт временно заблокирован';return}user=u;screen('menu');sync()}
+function enter(u,m){if(u.until>Date.now()){if(m)m.textContent='Аккаунт временно заблокирован';return}user=u;home();sync()}
 const cabin=new T.PointLight(col('#ffe6cc'),0,2.4,1.4);S.add(cabin);
 // ===== Общая онлайн-база: все игроки, гости, кубки, блокировки =====
 // Адрес базы задаётся в начале файла (window.ONLINE_DB). Пока он пустой, игра работает как раньше, на одном устройстве.
@@ -863,8 +866,6 @@ const RULES=JSON.stringify({rules:(()=>{const own="newData.parent().parent().chi
  bans:{'.read':true,$id:{'.write':adm,'.validate':"newData.child('u').isNumber()"}},
  admin:{s:{'.write':'!data.exists()','.validate':'newData.isString()&&newData.val().length===64'}},
  sig:{'.write':"root.child('admin').child('s').exists()&&newData.child('s').val()===root.child('admin').child('s').val()",'.validate':"newData.child('t').val()===now"}}})()},null,1);
-const ROOM='mokry-asfalt-q7x2m9-v4-',ROOMS=12; // дальше: число игроков и номер комнаты
-const netSize=()=>clamp(cfg.netSize|0||2,2,6);
 let net=null;
 const clean=t=>String(t).replace(/[^\p{L}\d_ ]/gu,'').slice(0,16)||'guest';
 const int=(v,n)=>Math.min(n-1,Math.max(0,v|0));
@@ -890,7 +891,7 @@ const known=()=>store.get('asphalt-board',[]);
 const card=u=>{const s=statsOf(u);return{id:s.id,name:u.name,cups:s.cups,wins:s.wins,losses:s.losses,ava:s.ava,at:s.at}};
 const byCups=(a,b)=>b.cups-a.cups||a.losses-b.losses||a.name.localeCompare(b.name);
 function boardMsg(){const l=known().slice(0,50);if(user&&user.salt){if(!statsOf(user).id)saveStats(user,()=>{});l.unshift(card(user))}return{t:'board',l}}
-function shareBoard(){if(!net)return;const m=boardMsg();if(net.host)net.conns.forEach(c=>c.send(m));else if(net.host_&&net.host_.open)net.host_.send(m)}
+function shareBoard(){if(!net)return;const m=boardMsg();if(net.host)net.mem.forEach(x=>send(x.c,m));else send(net.host_,m)}
 function takeBoard(l){if(!Array.isArray(l))return;const mine=new Set(Object.values(allStats()).map(s=>s.id)),by=new Map(known().map(e=>[e.id,e])),num=v=>Math.min(1e6,Math.max(0,v|0));let fresh=false;
  for(const e of l.slice(0,51)){if(!e||!/^[0-9a-f]{16}$/.test(e.id)||mine.has(e.id))continue;const at=Math.min(Date.now(),+e.at||0),old=by.get(e.id);if(old&&old.at>=at)continue;
   by.set(e.id,{id:e.id,name:clean(e.name),cups:num(e.cups),wins:num(e.wins),losses:num(e.losses),ava:goodAva(e.ava),at});fresh=true}
@@ -903,50 +904,109 @@ function avaEl(name,ava,big){const e=document.createElement(ava?'img':'div');e.c
 function setAvatar(file){if(!file)return;const u=user,url=URL.createObjectURL(file),i=new Image();
  i.onload=()=>{const c=document.createElement('canvas'),q=Math.min(i.naturalWidth,i.naturalHeight),g=c.getContext('2d');c.width=c.height=128;g.fillStyle='#1d222b';g.fillRect(0,0,128,128);g.drawImage(i,(i.naturalWidth-q)/2,(i.naturalHeight-q)/2,q,q,0,0,128,128);URL.revokeObjectURL(url);saveStats(u,s=>s.ava=goodAva(c.toDataURL('image/jpeg',.82)));if(state==='profile')screen('profile');sync()};
  i.onerror=()=>{URL.revokeObjectURL(url);toast('Не удалось открыть картинку. Попробуйте JPG или PNG.')};i.src=url}
-function netLeave(){const n=net;net=null;if(n){clearTimeout(n.timer);clearTimeout(n.go);n.peer.destroy()}}
-function status(t){if(net){net.msg=t;if(state==='lobby')screen('lobby')}}
-function search(){netLeave();if(!window.Peer){net={msg:'Нет связи: проверьте интернет и откройте файл заново',peer:{destroy(){}},list:[]};return screen('lobby')}
- net={msg:'Ищем соперников…',list:[],conns:[],size:netSize(),peer:{destroy(){}}};tryRoom(net,0);screen('lobby')}
-// Пробуем комнату k: свободна — становимся хостом, занята — входим гостем, полная или в гонке — идём в следующую.
-function tryRoom(n,k){if(net!==n||n.race)return;clearTimeout(n.timer);clearTimeout(n.go);dropPeer(n);n.host=false;n.host_=null;n.sent=false;n.list=[];n.conns=[];
- const id=ROOM+n.size+'-'+k,p=n.peer=new Peer(id),live=()=>net===n&&n.peer===p;status('Ищем соперников…');
- p.on('open',()=>{if(!live())return;n.host=true;n.list=[profile()];status('Ждём игроков: 1 из '+n.size);
-  // один в дальней комнате — время от времени ищем заново, чтобы не разминуться с остальными
-  if(k)n.timer=setTimeout(()=>{if(live()&&!n.race&&n.list.length<2)tryRoom(n,0)},12000+Math.random()*6000)});
- p.on('connection',c=>{c.on('data',m=>{if(live())hostData(n,c,m)});c.on('close',()=>{const i=n.conns.indexOf(c);if(!live()||i<0)return;if(n.race){gone(i+1);n.conns.forEach(o=>o!==c&&o.send({t:'bye',slot:i+1}));return}n.conns.splice(i,1);n.list.splice(i+1,1);clearTimeout(n.go);share()})});
- p.on('error',e=>{if(!live())return;if(e.type==='unavailable-id')return joinRoom(n,k,id);if(!n.race)status('Ошибка связи: '+e.type)})}
-// сначала отвязываем старое соединение, потом закрываем: иначе его «close» запустит лишний поиск
-function dropPeer(n){const old=n.peer;n.peer=null;old.destroy()}
-function joinRoom(n,k,id){dropPeer(n);const p=n.peer=new Peer(),live=()=>net===n&&n.peer===p;
- const next=()=>{if(!live()||n.race||n.kicked)return;clearTimeout(n.timer);if(k+1<ROOMS)return tryRoom(n,k+1);status('Все комнаты заняты, пробуем ещё раз…');n.timer=setTimeout(()=>tryRoom(n,0),4000)};
- n.next=next;n.timer=setTimeout(next,10000);
- p.on('error',e=>{if(!live()||n.race)return;e.type==='peer-unavailable'?next():status('Не удалось подключиться: '+e.type)});
- p.on('open',()=>{if(!live())return;const c=n.host_=p.connect(id,{reliable:true});c.on('open',()=>c.send({t:'join',p:profile()}));c.on('data',m=>{if(live())guestData(n,m)});
-  c.on('close',()=>{if(!live()||n.kicked)return;if(n.race){cars.forEach((q,i)=>q.remote&&gone(i));message('Хост вышел из игры',2);return}clearTimeout(n.timer);n.list=[];status('Хост вышел, ищем другую игру…');n.timer=setTimeout(()=>tryRoom(n,0),500+Math.random()*1500)})})}
-function share(){net.conns.forEach(c=>c.send({t:'list',size:net.size,list:net.list.map(p=>({name:p.name}))}));const n=net,full=n.list.length===n.size;status(full?'Все в сборе! Начинаем…':`Ждём игроков: ${n.list.length} из ${n.size}`);
- clearTimeout(n.go);if(full)n.go=setTimeout(()=>{if(net===n&&!n.race&&n.list.length===n.size)hostStart()},3000)}
-function hostData(n,c,m){if(net!==n||!m)return;
- if(m.t==='join'&&m.p){const p=safe(m.p),no=bans().some(b=>b.dev&&b.dev===p.dev||b.pid&&b.pid===p.pid)?'Вас заблокировал хозяин комнаты':n.race?'Гонка уже идёт':n.list.length>=n.size?'Комната заполнена':'';
-  if(n.conns.includes(c))return;if(no){c.send({t:'no',why:no,busy:!no.startsWith('Вас')});return}n.conns.push(c);n.list.push(p);
-  const seen=store.get('asphalt-seen',[]).filter(x=>x.dev!==p.dev);seen.unshift({name:p.name,dev:p.dev,pid:p.pid,at:Date.now()});store.set('asphalt-seen',seen.slice(0,50));share();c.send(boardMsg())}
- if(m.t==='board'&&n.conns.includes(c)&&takeBoard(m.l))shareBoard();
- const i=n.conns.indexOf(c)+1;if(m.t==='s'&&i>0){apply(i,m.d);n.conns.forEach(o=>o!==c&&o.send({t:'s',slot:i,d:m.d}))}}
-function guestData(n,m){if(net!==n)return;if(m.t==='list'){n.list=m.list.map(p=>({name:clean(p.name)}));clearTimeout(n.timer);status(n.list.length>=n.size?'Все в сборе! Начинаем…':`Ждём игроков: ${n.list.length} из ${n.size}`);if(!n.sent){n.sent=true;shareBoard()}}
+// ===== Комната по коду: хозяин создаёт, друг входит по ссылке или коду, все жмут «Готов» — старт =====
+const ROOM='mokry-asfalt-q7x2m9-v5-',MAXP=6,SID=token();
+const ICE={config:{iceServers:[{urls:['stun:stun.l.google.com:19302','stun:stun1.l.google.com:19302']},{urls:['turn:eu-0.turn.peerjs.com:3478','turn:us-0.turn.peerjs.com:3478','turn:eu-0.turn.peerjs.com:3478?transport=tcp','turn:us-0.turn.peerjs.com:3478?transport=tcp'],username:'peerjs',credential:'peerjsp'}],sdpSemantics:'unified-plan'}};
+const codeOf=t=>{t=String(t||'');const m=t.match(/room=(\d{6})(?!\d)/);if(m)return m[1];const d=t.replace(/[\s\-–—]/g,'');return/^\d{6}$/.test(d)?d:''};
+const newCode=()=>String(100000+crypto.getRandomValues(new Uint32Array(1))[0]%900000);
+const showCode=c=>c.slice(0,3)+' '+c.slice(3);
+const SITE='https://kosimjonovsaidjon-lgtm.github.io/mokry-asfalt/';
+const inviteUrl=c=>(/^https?:$/.test(location.protocol)?location.origin+location.pathname:SITE)+'?room='+c;
+const inviteText=c=>`🏁 Погнали в «Мокрый асфальт»! Код комнаты: ${c}`;
+// комната помнится во вкладке: телефон может перезагрузить страницу, пока игрок отправляет приглашение
+const keepRoom=r=>{try{r?sessionStorage.setItem('asphalt-room',JSON.stringify({...r,at:Date.now()})):sessionStorage.removeItem('asphalt-room')}catch(e){}};
+let pendingRoom=(()=>{const code=codeOf(new URLSearchParams(location.search).get('room'));let r=null;try{r=JSON.parse(sessionStorage.getItem('asphalt-room'))}catch(e){}if(r&&(!codeOf(r.code)||Date.now()-r.at>36e5))r=null;
+ if(r&&(!code||code===r.code))return r;return code?{code}:null})();
+const dropUrl=()=>{try{const u=new URL(location.href);if(u.searchParams.has('room')){u.searchParams.delete('room');history.replaceState(null,'',u)}}catch(e){}};
+// после входа: приглашённый сразу попадает в комнату, остальные — в меню
+function home(){const r=pendingRoom;pendingRoom=null;if(!r)return screen('menu');if(!showroom){clearCars();showCar()}r.host?createRoom(r):enterRoom(r.code)}
+function newNet(host,code){netLeave(true);return net={code,host,mem:[],list:[],conns:[],ready:false,msg:'',race:null,peer:null,host_:null,tok:token(),tm:new Set(),beat:Date.now(),fail:0}}
+const later=(n,f,ms)=>{const t=setTimeout(()=>{n.tm.delete(t);if(net===n)f()},ms);n.tm.add(t);return t};
+function netLeave(keep){const n=net;net=null;if(!keep){keepRoom(null);if(n)dropUrl()}if(!n)return;for(const t of n.tm)clearTimeout(t);clearTimeout(n.go);const l=n.host?n.mem.map(m=>m.c):[n.host_];for(const c of l)try{c&&c.open&&c.send({t:'quit'})}catch(e){}
+ const p=n.peer;n.peer=null;if(p)setTimeout(()=>{try{p.destroy()}catch(e){}},120)}
+function status(t){if(!net||net.msg===t)return;net.msg=t;if(state==='lobby')screen('lobby')}
+const lobby=()=>{if(state==='lobby')screen('lobby')};
+const send=(c,m)=>{try{if(c&&c.open)c.send(m)}catch(e){}};
+const NOLIB='Нет связи с интернетом. Проверьте сеть и нажмите «Повторить».';
+function killPeer(n){const p=n.peer;n.peer=null;if(p)try{p.destroy()}catch(e){}}
+// библиотека связи могла не загрузиться при плохом интернете — подгружаем ещё раз
+let libWait=null;const netLib=()=>window.Peer?Promise.resolve(true):libWait||(libWait=new Promise(r=>{const s=document.createElement('script');s.src='https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js';s.onload=()=>r(!!window.Peer);s.onerror=()=>r(false);document.head.append(s)}).finally(()=>libWait=null));
+// ----- хозяин -----
+function createRoom(r){const n=newNet(true,r&&r.code||newCode());if(r){n.tok=r.tok||n.tok;n.old=true}n.list=[{name:clean(user.name),ready:false}];n.msg='Создаём комнату…';screen('lobby');openRoom(n)}
+async function openRoom(n){if(!await netLib()){if(net===n)status(NOLIB);return}if(net!==n)return;killPeer(n);let p;try{p=n.peer=new Peer(ROOM+n.code,{...ICE,token:n.tok})}catch(e){return status('Этот браузер не поддерживает игру по сети. Откройте ссылку в Chrome или Safari.')}
+ const live=()=>net===n&&n.peer===p;
+ p.on('open',()=>{if(!live())return;n.up=true;n.fail=0;keepRoom({code:n.code,host:true,tok:n.tok});share()});
+ p.on('connection',c=>{c.on('data',m=>{if(live())hostData(n,c,m)});c.on('close',()=>{if(live())leaveMember(n,c)});c.on('error',()=>{if(live())leaveMember(n,c)})});
+ // связь с сервером обрывается, когда телефон уходит в другое приложение: восстанавливаем её с тем же кодом
+ p.on('disconnected',()=>{if(live()&&!p.destroyed){n.up=false;if(!n.race)share();later(n,()=>revive(n),800)}});
+ p.on('error',e=>{if(!live())return;if(e.type==='browser-incompatible')return status('Этот браузер не поддерживает игру по сети. Откройте ссылку в Chrome или Safari.');
+  if(e.type==='unavailable-id'){if(!n.old&&!n.mem.length){n.code=newCode();n.tok=token();return openRoom(n)}n.up=false;if(++n.fail>14){n.old=false;n.fail=0;n.code=newCode();n.tok=token();toast('Прежний код занят. У комнаты новый код: отправьте приглашение ещё раз.');return openRoom(n)}status('Восстанавливаем комнату…');return later(n,()=>{if(n.peer===p)openRoom(n)},5000)}
+  if(e.type==='webrtc'||e.type==='peer-unavailable')return;n.up=false;if(!n.race)status('Нет связи с сервером, пробуем ещё раз…');n.old=true;later(n,()=>revive(n),2500)})}
+function revive(n){const p=n.peer;if(net!==n||n.up)return;if(!p||p.destroyed)return n.host?openRoom(n):n.race?0:dial(n);if(p.disconnected)try{p.reconnect()}catch(e){}later(n,()=>{if(!n.up&&n.peer===p&&(p.destroyed||p.disconnected))revive(n)},3000)}
+function leaveMember(n,c){const i=n.mem.findIndex(m=>m.c===c);if(i<0)return;const[m]=n.mem.splice(i,1);try{c.close()}catch(e){}if(m.slot){gone(m.slot);n.mem.forEach(o=>send(o.c,{t:'bye',slot:m.slot}))}if(n.race&&!me?.done&&state==='race')message(m.p.name+' вышел',2);share()}
+function share(){const n=net;if(!n||!n.host)return;n.conns=n.mem.map(m=>m.c);n.list=[{name:clean(user.name),ready:n.ready,busy:!!n.race},...n.mem.map(m=>({name:m.p.name,ready:m.ready,busy:m.busy,dev:m.p.dev,pid:m.p.pid}))];
+ const all=!n.race&&n.mem.length>0&&n.ready&&n.mem.every(m=>m.ready);if(all&&!n.go)n.go=setTimeout(()=>{n.go=0;if(net===n&&!n.race&&n.mem.length&&n.ready&&n.mem.every(m=>m.ready))hostStart();else share()},2500);if(!all){clearTimeout(n.go);n.go=0}
+ const set={track:cfg.track||0,reverse:cfg.reverse,laps:cfg.lapsIndex??1,weather:cfg.weather||0};n.set=set;n.mem.forEach((m,i)=>send(m.c,{t:'list',you:i+1,go:all,set,list:n.list.map(p=>({name:p.name,ready:p.ready,busy:p.busy}))}));
+ n.msg=all?'Все готовы! Старт…':!n.up?'Восстанавливаем связь…':n.mem.length?'Когда все нажмут «Готов», гонка начнётся сама.':'Комната открыта. Пригласите друга!';lobby()}
+function hostData(n,c,m){if(!m||typeof m!=='object')return;let q=n.mem.find(x=>x.c===c);if(q)q.at=Date.now();
+ if(m.t==='join'&&m.p){const p=safe(m.p),sid=clean(m.sid);if(q)return;const no=bans().some(b=>b.dev&&b.dev===p.dev||b.pid&&b.pid===p.pid)?'Хозяин комнаты вас заблокировал':'';
+  const dup=n.mem.find(x=>x.sid===sid);if(dup)leaveMember(n,dup.c);if(no||n.mem.length>=MAXP-1){send(c,{t:'no',why:no||'Комната заполнена'});return}
+  n.mem.push({c,p,sid,ready:false,busy:false,slot:0,at:Date.now()});const seen=store.get('asphalt-seen',[]).filter(x=>x.dev!==p.dev);seen.unshift({name:p.name,dev:p.dev,pid:p.pid,at:Date.now()});store.set('asphalt-seen',seen.slice(0,50));
+  if(!n.race)beep(660,.15,.12,'sine');share();send(c,boardMsg());return}
+ if(!q)return;if(m.t==='ready'){q.ready=!!m.v;if(m.v)q.busy=false;share()}
+ if(m.t==='me'&&m.p){q.p=safe(m.p);share()}
+ if(m.t==='back'){q.busy=false;q.ready=false;if(q.slot)gone(q.slot);q.slot=0;share()}
+ if(m.t==='quit')leaveMember(n,c);
+ if(m.t==='loaded'&&n.race){q.loaded=true;tryGo(n)}
+ if(m.t==='board'&&takeBoard(m.l))shareBoard();
+ if(m.t==='s'&&q.slot&&m.r===n.round){apply(q.slot,m.d);n.mem.forEach(o=>o!==q&&o.slot&&send(o.c,{t:'s',r:m.r,slot:q.slot,d:m.d}))}}
+function kickOut(i,ban){const n=net,m=n&&n.mem[i];if(!m)return;if(ban)store.set('asphalt-bans',[...bans(),{dev:m.p.dev,pid:m.p.pid,name:m.p.name}]);send(m.c,{t:'no',why:ban?'Хозяин комнаты вас заблокировал':'Хозяин комнаты вас исключил'});const c=m.c;n.mem.splice(i,1);setTimeout(()=>{try{c.close()}catch(e){}},400);share()}
+function hostStart(){const n=net;n.round=(n.round|0)+1;const m={t:'go',r:n.round,list:[profile(),...n.mem.map(x=>x.p)],...n.set};n.mem.forEach((x,i)=>{x.slot=i+1;x.loaded=false;x.busy=true;x.ready=false;send(x.c,{...m,slot:i+1})});n.ready=false;raceNet(m,0)}
+// старт у всех одновременно: ждём, пока трасса загрузится на каждом телефоне
+function tryGo(n){if(n.host&&n.race&&n.wait&&n.loaded&&n.mem.every(m=>!m.slot||m.loaded)){n.mem.forEach(m=>m.slot&&send(m.c,{t:'start',r:n.round}));lights(n)}}
+function lights(n){if(!n.wait)return;n.wait=false;count=4.2;lastCount=9;$('msg').textContent='';msgT=0}
+// ----- гость -----
+function enterRoom(code){const n=newNet(false,code);keepRoom({code});n.msg='Подключаемся…';screen('lobby');dial(n)}
+async function dial(n){if(net!==n)return;if(!await netLib()){if(net===n)status(NOLIB);return}if(net!==n)return;clearTimeout(n.dt);killPeer(n);n.host_=null;n.on=false;n.up=false;n.list=[];n.ready=false;let p;try{p=n.peer=new Peer(ICE)}catch(e){return status('Этот браузер не поддерживает игру по сети. Откройте ссылку в Chrome или Safari.')}
+ const live=()=>net===n&&n.peer===p,again=(t,ms=2500)=>{if(!live()||n.no)return;status(t);clearTimeout(n.dt);n.dt=later(n,()=>{if(live())dial(n)},ms)};n.again=again;
+ n.dt=later(n,()=>{n.fail++;again(n.reached&&n.fail>1?'Телефоны не видят друг друга через эту сеть. Попробуйте другой интернет или один Wi-Fi. Продолжаем попытки…':'Долго нет ответа, пробуем ещё раз…',500)},15000);
+ p.on('error',e=>{if(!live()||n.no)return;if(e.type==='browser-incompatible'){n.no=true;return status('Этот браузер не поддерживает игру по сети. Откройте ссылку в Chrome или Safari.')}
+  if(e.type==='peer-unavailable'){n.reached=false;n.miss=(n.miss|0)+1;return again(n.miss>2?`Комната ${showCode(n.code)} не отвечает. Проверьте код или попросите друга открыть игру. Продолжаем ждать…`:'Ищем комнату…')}if(!n.on)again('Нет связи с сервером, пробуем ещё раз…')});
+ p.on('open',()=>{if(!live()||n.on)return;n.up=true;n.reached=true;const c=n.host_=p.connect(ROOM+n.code,{reliable:true});
+  c.on('open',()=>{if(live())send(c,{t:'join',sid:SID,p:profile()})});c.on('data',m=>{if(live()&&n.host_===c)guestData(n,m)});c.on('close',()=>{if(live()&&n.host_===c)lost(n)})})}
+function lost(n){if(n.no)return;n.on=false;n.host_=null;n.list=[];n.ready=false;if(n.race){cars.forEach((q,i)=>q.remote&&gone(i));lights(n);if(state==='race'&&!me.done)message('Связь с другом потеряна',2);return}n.again?n.again('Связь прервалась, подключаемся снова…',1200):dial(n)}
+function guestData(n,m){if(!m||typeof m!=='object')return;n.beat=Date.now();
+ if(m.t==='list'&&Array.isArray(m.list)){clearTimeout(n.dt);n.fail=n.miss=0;const first=!n.on;n.on=true;n.you=m.you|0;n.list=m.list.slice(0,MAXP).map(p=>({name:clean(p.name),ready:!!p.ready,busy:!!p.busy}));if(m.set)n.set={track:int(m.set.track,Sim.TRACKS.length),reverse:int(m.set.reverse,2),laps:int(m.set.laps,3),weather:int(m.set.weather,WX.length)};
+  n.msg=m.go?'Все готовы! Старт…':'Когда все нажмут «Готов», гонка начнётся сама.';lobby();if(first)shareBoard()}
  if(m.t==='board')takeBoard(m.l);
- if(m.t==='no'&&m.busy)return n.next();
- if(m.t==='no'){n.kicked=true;status(String(m.why).replace(/[<>&]/g,'').slice(0,60))}if(m.t==='go')raceNet(m,m.slot);if(m.t==='s')apply(m.slot|0,m.d);if(m.t==='bye')gone(m.slot|0)}
+ if(m.t==='no'){n.no=true;n.on=false;n.list=[];keepRoom(null);status(String(m.why).replace(/[<>&]/g,'').slice(0,60))}
+ if(m.t==='quit'){n.list=[];if(n.race)return lost(n);n.no=true;n.on=false;keepRoom(null);status('Хозяин закрыл комнату.')}
+ if(m.t==='go'&&Array.isArray(m.list)&&!n.race){n.round=m.r;raceNet(m,m.slot)}
+ if(m.t==='start'&&m.r===n.round)lights(n);if(m.t==='s'&&m.r===n.round)apply(m.slot|0,m.d);if(m.t==='bye')gone(m.slot|0)}
+// ----- общее -----
+function setReady(v){const n=net;if(!n)return;audio();n.ready=v;if(n.host)share();else{send(n.host_,{t:'ready',v});if(n.list[n.you])n.list[n.you].ready=v;lobby()}}
+function sendMe(){const n=net;if(n&&!n.host)send(n.host_,{t:'me',p:profile()})}
+// после гонки все возвращаются в ту же комнату и могут сыграть ещё
+function backToRoom(){const n=net;if(!n)return screen('menu');clearCars();clearFx();showCar();n.race=null;n.wait=false;n.ready=false;screen('lobby');if(n.host){share();if(!n.up)revive(n)}else if(n.on)send(n.host_,{t:'back'});else dial(n)}
+function raceNet(m,slot){const n=net;audio();n.race=m.list.slice(0,MAXP).map(safe);n.slot=int(slot,n.race.length);n.ready=false;n.wait=true;n.loaded=false;n.beat=Date.now();
+ cfg.track=int(m.track,Sim.TRACKS.length);cfg.reverse=int(m.reverse,2);cfg.lapsIndex=int(m.laps,3);cfg.weather=int(m.weather,WX.length);cfg.laps=LAPS();cfg.cam=cfg.cam||0;
+ weather();buildTrack();grid();screen('race');message('Ждём соперников…',99);const r=n.round;
+ later(n,()=>{n.loaded=true;n.host?tryGo(n):send(n.host_,{t:'loaded'})},600);later(n,()=>{if(n.round===r){if(n.host)n.mem.forEach(m=>m.slot&&send(m.c,{t:'start',r}));lights(n)}},n.host?15000:20000)}
 const KEYS=['x','z','h','vx','vz','vf','prog','i','lap','done','delta','skid','nit','rpm'];
 // игрок отключился: его машина исчезает, гонка продолжается
-function gone(slot){const c=cars[slot];if(!c||!c.remote||c.gone||c.done)return;c.gone=true;if(views[slot])views[slot].g.visible=false}
+function gone(slot){const c=cars[slot];if(!net||!net.race||!c||!c.remote||c.gone||c.done)return;c.gone=true;if(views[slot])views[slot].g.visible=false}
 // пакеты приходят 20 раз в секунду; между ними машина едет по прогнозу и мягко подтягивается к новому положению
 function apply(slot,d){const c=net&&net.race&&cars[slot];if(!c||!c.remote||!d)return;const t=c.net||(c.net={});for(const k of KEYS)if(Number.isFinite(d[k])){if('xzh'.includes(k)||k==='vx'||k==='vz')t[k]=d[k];else c[k]=k==='i'?int(d[k],Sim.N):d[k]}t.at=performance.now();if(!c.seen){c.seen=true;c.x=t.x;c.z=t.z;c.h=t.h}}
 function remoteStep(c,dt){const t=c.net;if(!t||!c.seen)return;const age=Math.min(.35,(performance.now()-t.at)/1000),x=t.x+t.vx*age,z=t.z+t.vz*age,k=1-Math.exp(-dt*11);c.ax+=((Math.hypot(t.vx,t.vz)-Math.hypot(c.vx,c.vz))*8-c.ax)*Math.min(1,dt*4);c.vx=t.vx;c.vz=t.vz;c.x+=c.vx*dt;c.z+=c.vz*dt;if((x-c.x)**2+(z-c.z)**2>144){c.x=x;c.z=z}else{c.x+=(x-c.x)*k;c.z+=(z-c.z)*k}c.h+=Math.atan2(Math.sin(t.h-c.h),Math.cos(t.h-c.h))*k;const q=c.prog,l=c.lap;Sim.track_(c);c.prog=q;c.lap=l}
-setInterval(()=>{if(!net||!net.race||!me)return;const d={};for(const k of KEYS)d[k]=+(+me[k]||0).toFixed(3);
- if(net.host)net.conns.forEach(c=>c.send({t:'s',slot:0,d}));else net.host_.open&&net.host_.send({t:'s',d})},50);
-function raceNet(m,slot){audio();net.race=m.list.slice(0,6).map(safe);net.slot=int(slot,net.race.length);
- cfg.track=int(m.track,Sim.TRACKS.length);cfg.reverse=int(m.reverse,2);cfg.lapsIndex=int(m.laps,3);cfg.weather=int(m.weather,WX.length);cfg.laps=LAPS();cfg.cam=cfg.cam||0;
- weather();buildTrack();grid();screen('race')}
-function hostStart(){clearTimeout(net.go);const m={t:'go',list:net.list,track:cfg.track||0,reverse:cfg.reverse,laps:cfg.lapsIndex??1,weather:cfg.weather||0};net.conns.forEach((c,i)=>c.send({...m,slot:i+1}));raceNet(m,0)}
+let sentDone=0;
+setInterval(()=>{const n=net;if(!n||!n.race||!me)return;const d={};for(const k of KEYS)d[k]=+(+me[k]||0).toFixed(3);
+ if(n.host)n.mem.forEach(m=>m.slot&&send(m.c,{t:'s',r:n.round,slot:0,d}));else send(n.host_,{t:'s',r:n.round,d})},50);
+// пульс: замолчавшего игрока убираем, пропавшего хозяина ищем заново. Если спал сам телефон, счёт начинается сначала
+let beatAt=Date.now();setInterval(()=>{const n=net,t=Date.now(),slept=t-beatAt>5000;beatAt=t;if(!n)return;
+ if(n.host){for(const m of[...n.mem]){if(slept)m.at=t;send(m.c,{t:'p'});if(t-m.at>16000)leaveMember(n,m.c)}if(slept&&(!n.peer||n.peer.disconnected||n.peer.destroyed)){n.up=false;n.old=true;revive(n)}}
+ else if(n.on){if(slept)n.beat=t;send(n.host_,{t:'p'});if(t-n.beat>16000){const c=n.host_;lost(n);try{c&&c.close()}catch(e){}}}},2000);
+document.addEventListener('visibilitychange',()=>{const n=net;if(document.hidden||!n)return;if(n.host){if(n.peer&&(n.peer.disconnected||n.peer.destroyed)){n.up=false;n.old=true;revive(n)}}else if(!n.on&&!n.race&&!n.no)dial(n)});
+addEventListener('pagehide',()=>{if(net&&net.peer)try{net.peer.destroy()}catch(e){}});addEventListener('pageshow',e=>{const n=net;if(e.persisted&&n&&!n.race){n.up=false;n.old=true;n.host?openRoom(n):dial(n)}});
 const myColor=()=>cfg.hex||COLORS[cfg.color];
 function tune(b){const sp=[[1,1,1],[.98,.93,.95],[1.01,1.01,1.03],[1.04,1.08,1.07],[1.07,1.15,1.11]][cfg.spoiler]||[1,1,1],kit=[[1,1,1],[.97,.98,1.02],[.94,1.05,1.04]][cfg.kit]||[1,1,1],rim=[[1,1,1],[1.01,1,1.02],[1.03,1.02,1.04],[.99,.98,1.01],[1.02,1,1.03],[.98,1.01,1.01]][cfg.rims]||[1,1,1];
  const wetK=Math.max(wx.wet||0,wx.snow||0),ty=[1.035-.10*wetK,1,.955+.17*wetK][cfg.tyre??1],lk=cfg.look||{},ride=lk.ride||0;
@@ -996,7 +1056,7 @@ function ownMusic(files){if(!files.length)return;list=[...files].map(f=>URL.crea
 function crashSfx(vol){if(!ac)return;const t=ac.currentTime,b=ac.createBuffer(1,ac.sampleRate*.7|0,ac.sampleRate),d=b.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=(Math.random()*2-1)*Math.pow(1-i/d.length,3);
  const n=ac.createBufferSource(),g=ac.createGain();n.buffer=b;g.gain.value=vol;n.connect(g);g.connect(master);n.start(t);beep(70,.35,vol*.6,'sine');if(vol>.5)[2100,3170,2630].forEach((f,i)=>setTimeout(()=>beep(f,.12,.08,'triangle'),90+i*70))}
 let crashT=0,safeT=0,shakeT=0,gtab=0;
-function screen(name){document.body.classList.toggle('race',name==='race');if(name==='menu')netLeave();if(name==='auth'&&!showroom){clearCars();showCar()}if(!user&&name!=='auth')name='auth';const was=state;state=name;if(name!=='garage')inside=false;if(was!==name&&!inside&&name==='menu')spin=.6;const ui=$('ui'),P=$('panel'),racing=name==='race';
+function screen(name){document.body.classList.toggle('race',name==='race');if(name==='menu')netLeave();if(name==='auth'&&!showroom){clearCars();showCar()}if(!user&&name!=='auth')name='auth';const was=state,inRoom=name!=='menu'&&!!(net&&!net.race);state=name;if(name!=='garage')inside=false;if(was!==name&&!inside&&name==='menu')spin=.6;const ui=$('ui'),P=$('panel'),racing=name==='race';
  ui.style.display=racing||name==='podium'?'none':'block';$('pod').style.display=name==='podium'?'block':'none';$('hud').style.display=racing||name==='pause'?'block':'none';
  for(const e of[$('pause'),$('cambtn'),...document.querySelectorAll('.t')]){e.classList.toggle('on',racing);if(e.id==='pause')e.style.display=racing?'block':'none'}
  keys.clear();for(const k in touch)touch[k]=0;if(racing){document.activeElement&&document.activeElement.blur();return}
@@ -1005,7 +1065,7 @@ function screen(name){document.body.classList.toggle('race',name==='race');if(na
  const btn=(text,fn,cls='',parent=P)=>{const b=el('button',text,parent);b.className=cls;b.onclick=()=>{audio();beep(520,.05,.06,'sine');fn()};return b};
  const cycle=(label,list,key,after)=>btn(`${label}: ${list[cfg[key]]}`,()=>{cfg[key]=(cfg[key]+1)%list.length;save();after&&after();screen(name)});
  const back=()=>btn('Назад',()=>screen('menu'));
- if(!['menu','pause','results','auth'].includes(name))btn('↑ Главное меню',()=>screen('menu'));
+ if(!['menu','pause','results','auth'].includes(name))name==='garage'&&inRoom?btn('↑ Вернуться в комнату',()=>{sendMe();screen('lobby')}):btn(name==='lobby'?'↑ Выйти из комнаты':'↑ Главное меню',()=>screen('menu'));
  if(name==='menu'){if(!showroom){clearCars();showCar()}el('h1','Мокрый<br>асфальт');el('p',`${TRACKS[cfg.track||0]} · ${WX[cfg.weather||0].icon} ${WX[cfg.weather||0].name} · ${MODES[cfg.mode][0].toLowerCase()}`);
   btn('Играть по сети',()=>screen('net'),'main');btn(cfg.mode>2?MODES[cfg.mode][0]+': старт':'Гонка с ботами',start);const g=el('div','');g.className='grid menu';for(const[t,k]of[['🚗 Гараж','garage'],['🏁 Трассы','track'],['🎮 Режим и погода','mode'],['👤 Профиль','profile'],['🏆 Рекорды','records'],['⚙️ Настройки','settings']])btn(t,()=>screen(k),'',g)}
  if(name==='garage'&&inside){el('h2',Sim.CARS[cfg.car].name+': салон');el('p','Осмотритесь мышью или пальцем.');const row=el('div','');row.className='cars';Sim.CARS.forEach((c,i)=>btn(c.name.split(' ')[0],()=>{cfg.car=i;save();showCar();screen(name)},cfg.car===i?'sel':'',row));btn('Снаружи',()=>{inside=false;spin=.6;screen(name)},'main')}
@@ -1030,7 +1090,7 @@ function screen(name){document.body.classList.toggle('race',name==='race');if(na
   if(gtab===3){const g=gr();cf(g,'Шины',TYRES,'tyre');cf(g,'Передачи',GEARING,'gearing');lk(g,'Подвеска',RIDE,'ride');cf(g,'Спойлер',SPOILERS,'spoiler');
    el('small','Мягкие шины цепче на сухом, дождевые выручают в дождь и снег. Большое крыло прижимает машину, но тормозит на прямых. Приподнятая подвеска легче едет по обочине.');
    for(const[l,v]of[['Сцепление',(s.mu-.98)/.42],['Прижим',s.df/3.4],['Обтекаемость',(.65-s.drag)/.35]])el('label',`<span>${l}</span><span class="bar"><i style="width:${clamp(v,.05,1)*100|0}%"></i></span>`)}
-  btn('Готово',()=>screen('menu'),'main')}
+  btn('Готово',()=>{if(inRoom){sendMe();screen('lobby')}else screen('menu')},'main')}
  if(name==='track'){el('h2','Трассы');const rc=records()[recKey()]||{};el('p',`${TRACKS[cfg.track||0]} · ${(Sim.length/1000).toFixed(2)} км · перепад ${Math.round(Math.max(...Sim.hgt)-Math.min(...Sim.hgt))} м${rc.lap?' · ваш круг '+fmt(rc.lap):''}`);
   const g=el('div','');g.className='grid trk';const ic={park:'🌳',forest:'⛰',city:'🏙',desert:'🏜',coast:'🌊',snow:'❄️'},redo=()=>{save();buildTrack();weather();showCar();screen(name)};
   TRACKS.forEach((t,i)=>{const o=Sim.outline(i,120),x=o.map(p=>p[0]),z=o.map(p=>p[1]),m=22,a=Math.min(...x)-m,b=Math.min(...z)-m;btn(`<svg viewBox="${a|0} ${b|0} ${Math.max(...x)-a+m|0} ${Math.max(...z)-b+m|0}" width="96" height="56"><polygon points="${o.map(p=>(p[0]|0)+','+(p[1]|0)).join(' ')}" fill="none" stroke="#ffc53d" stroke-width="13" stroke-linejoin="round"/></svg><br>${ic[Sim.TRACKS[i].theme]} ${t}`,()=>{cfg.track=i;redo()},(cfg.track||0)===i?'sel':'',g)});
@@ -1054,9 +1114,9 @@ function screen(name){document.body.classList.toggle('race',name==='race');if(na
  if(name==='results'&&!cupMode()){award();el('h2',MODES[raceMode][0]+': финиш');const t=el('table',''),R_=(a,b)=>el('tr',`<td>${a}</td><td>${b}</td>`,t);if(raceMode===3){R_('Очки за дрифт',Math.round(me.dscore));R_('Лучшая связка',Math.round(me.bestCombo||0));R_('Ваш рекорд',Math.round((records()[recKey()]||{}).drift||0))}R_('Общее время',fmt(me.done));R_('Лучший круг',fmt(me.best));R_('Рекорд круга',fmt((records()[recKey()]||{}).lap));if(me.record)el('p','🎉 Новый рекорд!');btn('Ещё раз',start,'main');btn('В меню',()=>{clearCars();clearFx();screen('menu')})}
  if(name==='results'&&cupMode()){award();const order=ranking(),place=order.indexOf(me)+1;el('h2',`Финиш: ${place}-е место`);el('p',`${me.verdict} · Всего 🏆 ${statsOf(user).cups}`);const t=el('table','');
   order.forEach((c,i)=>el('tr',`<td>${i+1}. ${c===me?'<b>Вы</b>':c.nick||c.spec.name}</td><td>${raceMode===2?(c.out?'вылет '+fmt(c.out):'на трассе'):c.done?fmt(c.done):c.gone?'вышел':'в пути'}</td>`,t));
-  el('p',`Ваш лучший круг: ${fmt(me.best)}`+(me.record?' — новый рекорд':''));{const on=net&&net.race;btn(on?'Найти новую игру':'Ещё раз',on?()=>{clearCars();clearFx();showCar();search()}:start,'main')}btn('В меню',()=>{clearCars();clearFx();screen('menu')})}
+  el('p',`Ваш лучший круг: ${fmt(me.best)}`+(me.record?' — новый рекорд':''));{const on=net&&net.race;btn(on?'Вернуться в комнату':'Ещё раз',on?backToRoom:start,'main')}btn('В меню',()=>{clearCars();clearFx();screen('menu')})}
  const field=(ph,type='text')=>{const i=el('input','');i.placeholder=ph;i.type=type;return i};
- if(name==='auth'){el('h2','Вход');el('small','⚠ Не используйте настоящее имя и фамилию.');
+ if(name==='auth'){el('h2','Вход');if(pendingRoom&&!pendingRoom.host)el('p',`🏁 Вас зовут в комнату <b>${showCode(pendingRoom.code)}</b>. Войдите или нажмите «Играть как guest».`);el('small','⚠ Не используйте настоящее имя и фамилию.');
   const n=field('Отображаемое имя'),p=field('Пароль: 8+ знаков, буквы и цифры','password'),m=el('small','');
   let busy=false;const go=async reg=>{if(busy)return;busy=true;try{await go_(reg)}finally{busy=false}},go_=async reg=>{const nm=n.value.trim(),a=accs(),k=nm.toLowerCase();let u=Object.prototype.hasOwnProperty.call(a,k)?a[k]:null;
    if(reg){if(u)return m.textContent='Имя уже занято на этом устройстве';if(!/^[\p{L}\d_ ]{3,16}$/u.test(nm)||k==='guest'||k.startsWith('__'))return m.textContent='Имя не подходит: 3–16 знаков, только буквы, цифры, пробел и _';
@@ -1064,19 +1124,28 @@ function screen(name){document.body.classList.toggle('race',name==='race');if(na
     const salt=token();u=a[k]={name:nm,salt,made:Date.now(),hash:await hash(salt+p.value),owner:!Object.values(a).some(x=>x.owner)};store.set('asphalt-accs',a);if(!accs()[k])toast('Браузер не разрешает сохранять данные. После закрытия страницы аккаунт пропадёт.')}
    else if(!u||!await sameHash(u.hash,u.salt+p.value))return m.textContent='Неверное имя или пароль';
    enter(u,m)};
-  btn('Войти',()=>go(false),'main');btn('Зарегистрироваться',()=>go(true));btn('Играть как guest',()=>{user={name:'guest'};screen('menu');sync()});
+  btn('Войти',()=>go(false),'main');btn('Зарегистрироваться',()=>go(true));btn('Играть как guest',()=>{user={name:'guest'};home();sync()});
   const key=field('Ключ доступа');btn('Войти по ключу',async()=>{const kv=key.value.trim(),h=await hash(kv),u=kv&&Object.values(accs()).find(x=>x.key&&(x.key===h||x.key===oldHash(kv)));u?enter(u,m):m.textContent='Ключ не найден'})}
  if(name==='menu'){el('small',`${DEVICE} · Игрок: ${user.name}${user.owner?' · владелец':''}`);
   if(user.salt)btn('Получить ключ доступа',async()=>{P.querySelectorAll('.keybox').forEach(e=>e.remove());const k=token()+token(),a=accs(),u=a[user.name.toLowerCase()];u.key=await hash(k);store.set('asphalt-accs',a);store.set('asphalt-key',k);const i=field('');i.className='keybox';i.value=k;i.readOnly=true;const nt=el('small','Скопируйте и сохраните ключ: по нему можно войти без пароля на этом устройстве. Прежний ключ больше не работает.');nt.className='keybox';i.scrollIntoView({block:'center'});i.select();navigator.clipboard&&navigator.clipboard.writeText(k).catch(()=>{})});
   if(user.owner)btn('Панель управления',()=>screen('admin'));
   btn('Выйти из аккаунта',()=>{user=null;store.set('asphalt-key',null);screen('auth')})}
- if(name==='net'){el('h2','Игра по сети');el('p','Сколько игроков будет в гонке? Вас соединит с теми, кто сейчас ищет игру на столько же человек.');
-  const g=el('div','');g.className='row';[2,3,4,5,6].forEach(v=>btn(String(v),()=>{cfg.netSize=v;save();screen('net')},netSize()===v?'main':'',g));
-  btn('Искать игру',search,'main');back()}
- if(name==='lobby'&&net){el('h2','Игра по сети');el('p',net.msg);
-  net.list.forEach((p,i)=>{el('p',`${i+1}. ${p.name}${i?'':' (хост)'}`);if(net.host&&i){const out=ban=>{const c=net.conns[i-1];if(ban)store.set('asphalt-bans',[...bans(),{dev:p.dev,pid:p.pid,name:p.name}]);c.send({t:'no',why:ban?'Вас заблокировали':'Вас исключили'});setTimeout(()=>c.close(),300)};
-    const row=el('div','');row.className='row';btn('Исключить',()=>out(false),'',row);if(user.owner)btn('Заблокировать',()=>out(true),'',row)}});
-  if(net.host&&net.list.length>1)btn('Начать гонку',hostStart,'main');btn('Искать игру заново',search);btn('Изменить число игроков',()=>{netLeave();screen('net')})}
+ if(name==='net'){el('h2','Игра по сети');el('p','Создайте комнату и отправьте приглашение другу или войдите по его коду.');
+  btn('Создать комнату',()=>createRoom(),'main');el('b','Есть код?');const f=field('Код комнаты, 6 цифр');f.inputMode='numeric';f.autocomplete='off';f.className='code';const m=el('small','');
+  const go=()=>{const c=codeOf(f.value);c?enterRoom(c):m.textContent='Код состоит из 6 цифр. Можно вставить и всю ссылку.'};f.oninput=()=>m.textContent='';f.onkeydown=e=>{if(e.key==='Enter')go()};btn('Войти в комнату',go);back()}
+ if(name==='lobby'&&net){const n=net,wait=!n.host&&!n.on;el('small','Код комнаты');const cd=el('div',showCode(n.code));cd.className='bigcode';el('p',n.msg).setAttribute('role','status');
+  const copy=async(t,ok)=>{try{await navigator.clipboard.writeText(t)}catch(e){const a=el('textarea','');a.value=t;a.select();document.execCommand('copy');a.remove()}toast(ok)};
+  if(n.host){const url=inviteUrl(n.code),a=el('a','✈️ Пригласить в Telegram');a.className='tg';a.target='_blank';a.rel='noopener';a.href='https://t.me/share/url?url='+encodeURIComponent(url)+'&text='+encodeURIComponent(inviteText(n.code));
+   const row=el('div','');row.className='row';btn('Скопировать ссылку',()=>copy(url,'Ссылка скопирована'),'',row);btn('Скопировать код',()=>copy(n.code,'Код скопирован'),'',row)}
+  n.list.forEach((p,i)=>{const mine=n.host?!i:i===n.you,r=el('div',`<span>${p.name}${mine?' (вы)':''}${i?'':' 👑'}</span><b>${p.busy?'🏁 в гонке':p.ready?'✅ готов':'⏳ не готов'}</b>`);r.className='pl'+(p.ready?' ok':'');
+   if(n.host&&i){const row=el('div','');row.className='row';btn('Исключить',()=>kickOut(i-1),'',row);if(user.owner)btn('Заблокировать',()=>kickOut(i-1,true),'',row)}});
+  if(n.host&&n.list.length<2)el('small','Когда друг зайдёт, он появится здесь. Не закрывайте игру.');
+  if(!wait&&!n.no&&n.list.length>1)btn(n.ready?'Отменить готовность':'Готов',()=>setReady(!n.ready),n.ready?'':'main go');
+  const st=n.host?{track:cfg.track||0,weather:cfg.weather||0,laps:cfg.lapsIndex??1}:n.set;
+  if(n.host&&!n.ready){const ch=f=>()=>{f();save();share()};const g=el('div','');g.className='grid';
+   btn('🏁 '+TRACKS[st.track],ch(()=>cfg.track=(st.track+1)%TRACKS.length),'',g);btn(WX[st.weather].icon+' '+WX[st.weather].name,ch(()=>cfg.weather=(st.weather+1)%WX.length),'',g);btn('Кругов: '+[1,3,5][st.laps],ch(()=>cfg.lapsIndex=(st.laps+1)%3),'',g);btn('🚗 Машина',()=>screen('garage'),'',g)}
+  else if(st){el('small',`🏁 ${TRACKS[st.track]} · ${WX[st.weather].icon} ${WX[st.weather].name} · кругов: ${[1,3,5][st.laps]}`);if(!n.ready&&!wait)btn('🚗 Сменить машину',()=>screen('garage'))}
+  if(n.no)btn('Ввести другой код',()=>{netLeave();screen('net')},'main');else if(n.msg===NOLIB)btn('Повторить',()=>n.host?openRoom(n):dial(n),'main')}
  if(name==='admin'&&user.owner){const a=accs(),list=[];
   for(const n in a)if(!a[n].owner)list.push({id:'a'+n,key:n,name:a[n].name,kind:'Аккаунт на этом устройстве',at:a[n].made,until:a[n].until});
   for(const x of store.get('asphalt-seen',[]))list.push({id:'s'+x.dev,dev:x.dev,pid:x.pid,name:x.name,kind:x.name==='guest'?'Гость по сети':'Игрок по сети',at:x.at,until:(b=>b?b.until||8e15:0)(bans().find(b=>b.dev&&b.dev===x.dev||b.pid&&b.pid===x.pid))});
@@ -1120,6 +1189,7 @@ function message(t,s=1.6){$('msg').textContent=t;msgT=s}
 // физический шаг с фиксированной частотой
 function tick(dt){
  for(const c of cars){const p=c.p0||(c.p0=[0,0,0,0,0]);p[0]=c.x;p[1]=c.y;p[2]=c.z;p[3]=c.h;p[4]=c.pitch}
+ if(net&&net.race&&net.wait){me.inp=input();me.rpm+=((900+me.inp.gas*5200)-me.rpm)*dt*5;return}
  if(count>0){count-=dt;const n=Math.ceil(count);if(n<lastCount&&n<=3&&n>0){lastCount=n;beep(440,.18);message(String(n),.9)}
   if(count<=0){beep(880,.6);message('СТАРТ!',1.2)}const inp=input();me.inp=inp;me.rpm+=((900+inp.gas*5200)-me.rpm)*dt*5;return}
  time+=dt;const solo=raceMode>2;
@@ -1351,6 +1421,8 @@ $('ui').addEventListener('pointerdown',e=>{if(!me&&(e.target.id==='ui'||e.target
 addEventListener('pointermove',e=>{if(drag!==null){spin+=(e.clientX-drag)*(inside?.004:-.008);if(inside&&dragY!==null)tilt=clamp(tilt+(e.clientY-dragY)*.004,-.7,.6);dragY=e.clientY;drag=e.clientX}});
 for(const t of['pointerup','pointercancel'])addEventListener(t,()=>{drag=null;dragY=null});
 const ua=navigator.userAgent,DEVICE=/iPad/.test(ua)||/Mac/.test(ua)&&navigator.maxTouchPoints>1?'iPad':/iPhone/.test(ua)?'iPhone':/Android/.test(ua)?'Android':/Mac/.test(ua)?'Mac':'Компьютер';
+// управление снова стрелками, в том числе у тех, у кого сохранился руль
+if(!cfg.arrows){cfg.arrows=1;cfg.wheelUI=0;save()}
 if(!(cfg.auto>1)){cfg.auto=2;cfg.quality=DEVICE==='Mac'||DEVICE==='Компьютер'?2:1;save()}
 for(const[k,n]of[['car',Sim.CARS.length],['track',Sim.TRACKS.length],['weather',WX.length],['mode',MODES.length],['spoiler',SPOILERS.length],['rims',RIMS.length],['kit',KITS.length],['style',LIVERIES.length],['color',COLORS.length],['quality',3],['assist',3],['level',5],['lapsIndex',3],['cam',4],['reverse',2]])cfg[k]=int(cfg[k],n);cfg.look=(({sp,ri,ki,...l})=>l)(safeLook(cfg.look));if(![3,5,7].includes(cfg.bots))cfg.bots=5;
 let was=[];(function poll(){const g=pad();if(g){const now=g.buttons.map(x=>x.pressed),hit=i=>now[i]&&!was[i];
